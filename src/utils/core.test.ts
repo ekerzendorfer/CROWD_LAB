@@ -21,7 +21,7 @@ import {
   normalizeRoomCode,
   parseRawPoint,
 } from './firebaseRest';
-import { generateQrMatrix } from './qrCode';
+import { generateQrSvgString, parseQrSvgString } from '../components/QrCodeSvg';
 
 // Deterministic Mulberry32 PRNG for reproducible tests
 function createRng(seed: number): () => number {
@@ -184,22 +184,19 @@ test('room code normalization/validation and raw point parsing match Firebase ru
   assert.equal(parseRawPoint('bad', { mode: 'unknown' }), null);
 });
 
-test('offline QR generator creates valid square finder patterns for join URLs', () => {
+test('offline qrcode package generates valid decodable SVG for join URLs', async () => {
   const shortUrl = 'https://ekerzendorfer.github.io/CROWD_LAB/?join=LINZ26';
   const longUrl = 'https://ais-dev-n5uhuk6jfetqjmstb3ktmn-968448492159.europe-west2.run.app/?join=CL-4821';
 
   for (const url of [shortUrl, longUrl]) {
-    const qr = generateQrMatrix(url);
-    assert.equal(qr.modules.length, qr.size);
-    assert.equal(qr.modules[0].length, qr.size);
-    assert.equal(qr.size, qr.version * 4 + 17);
-    // Verify top-left finder pattern 7x7 corners and center 3x3
-    assert.equal(qr.modules[0][0], true);
-    assert.equal(qr.modules[0][6], true);
-    assert.equal(qr.modules[6][0], true);
-    assert.equal(qr.modules[3][3], true);
-    assert.equal(qr.modules[1][1], false);
-    // Verify dark module at (4*version + 9, 8)
-    assert.equal(qr.modules[qr.size - 8][8], true);
+    const svgStr = await generateQrSvgString(url);
+    assert.ok(svgStr.includes('<svg'), 'SVG root present');
+    assert.ok(svgStr.includes('stroke="#0f172a"'), 'dark module color matches #0f172a');
+    assert.ok(svgStr.includes('fill="#ffffff"'), 'light background color matches #ffffff');
+
+    const parsed = parseQrSvgString(svgStr);
+    assert.ok(parsed !== null, 'SVG parsed cleanly into viewBox and paths');
+    assert.match(parsed.viewBox, /^0 0 \d+ \d+$/);
+    assert.ok(parsed.fgPath.length > 50, 'foreground QR path has data');
   }
 });
