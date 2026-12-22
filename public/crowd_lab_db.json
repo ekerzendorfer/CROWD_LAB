@@ -1,0 +1,160 @@
+{
+  "meta": {
+    "version": "1.0.0",
+    "appName": "CROWD-LAB",
+    "firebaseUrl": "https://chemistry-crowd-lab-default-rtdb.europe-west1.firebasedatabase.app",
+    "relatedTools": {
+      "equilibLab": "https://ekerzendorfer.github.io/EQUILIB_LAB/",
+      "titrationsTool": "https://ekerzendorfer.github.io/TITRATIONSTOOL/",
+      "saeurenLab": "https://ekerzendorfer.github.io/SAEUREN_LAB/",
+      "hub": "https://ekerzendorfer.github.io/CHEMIE_KI_LINKS/"
+    }
+  },
+  "titration": {
+    "defaultAcidId": "essigsaeure",
+    "vAcidMl": 20.0,
+    "cAcidMolL": 0.1,
+    "cBaseMolL": 0.1,
+    "vMaxMl": 35.0,
+    "noiseStdPh": 0.04,
+    "acids": [
+      {
+        "id": "chloressigsaeure",
+        "name": "Chloressigsäure",
+        "iupac": "2-Chlorethansäure",
+        "formula": "ClCH₂COOH",
+        "conjugateBase": "ClCH₂COO⁻",
+        "pKa": 2.87,
+        "type": "neutral_acid",
+        "note": "Starker −I-Effekt des Chloratoms stabilisiert das Anion → deutlich stärker als Essigsäure.",
+        "referencePoints": {
+          "phStart": 1.96,
+          "phHap": 2.9,
+          "phAep": 7.79,
+          "phExcess30": 12.3
+        }
+      },
+      {
+        "id": "ameisensaeure",
+        "name": "Ameisensäure",
+        "iupac": "Methansäure",
+        "formula": "HCOOH",
+        "conjugateBase": "HCOO⁻",
+        "pKa": 3.75,
+        "type": "neutral_acid",
+        "note": "Stärkste unsubstituierte Alkansäure (kein elektronenschiebender +I-Alkylrest).",
+        "referencePoints": {
+          "phStart": 2.38,
+          "phHap": 3.75,
+          "phAep": 8.23,
+          "phExcess30": 12.3
+        }
+      },
+      {
+        "id": "milchsaeure",
+        "name": "Milchsäure",
+        "iupac": "2-Hydroxypropansäure",
+        "formula": "CH₃CH(OH)COOH",
+        "conjugateBase": "CH₃CH(OH)COO⁻",
+        "pKa": 3.86,
+        "type": "neutral_acid",
+        "note": "−I-Effekt der α-OH-Gruppe erhöht die Säurestärke deutlich gegenüber Propionsäure (knapp an Ameisensäure!).",
+        "referencePoints": {
+          "phStart": 2.44,
+          "phHap": 3.86,
+          "phAep": 8.28,
+          "phExcess30": 12.3
+        }
+      },
+      {
+        "id": "benzoesaeure",
+        "name": "Benzoesäure",
+        "iupac": "Benzolcarbonsäure",
+        "formula": "C₆H₅COOH",
+        "conjugateBase": "C₆H₅COO⁻",
+        "pKa": 4.2,
+        "type": "neutral_acid",
+        "note": "Aromatische Carbonsäure (Konservierungsmittel E 210); sp²-Phenylring wirkt elektronenziehend.",
+        "referencePoints": {
+          "phStart": 2.61,
+          "phHap": 4.2,
+          "phAep": 8.45,
+          "phExcess30": 12.3
+        }
+      },
+      {
+        "id": "essigsaeure",
+        "name": "Essigsäure",
+        "iupac": "Ethansäure",
+        "formula": "CH₃COOH",
+        "conjugateBase": "CH₃COO⁻",
+        "pKa": 4.76,
+        "type": "neutral_acid",
+        "note": "Der klassische Schul-Standard für schwache Säuren und Essigsäure/Acetat-Puffer.",
+        "referencePoints": {
+          "phStart": 2.88,
+          "phHap": 4.76,
+          "phAep": 8.73,
+          "phExcess30": 12.3
+        }
+      },
+      {
+        "id": "propionsaeure",
+        "name": "Propionsäure",
+        "iupac": "Propansäure",
+        "formula": "CH₃CH₂COOH",
+        "conjugateBase": "CH₃CH₂COO⁻",
+        "pKa": 4.87,
+        "type": "neutral_acid",
+        "note": "Etwas größerer +I-Effekt der Ethylgruppe → minimal schwächer als Essigsäure (spannender HÄP-Vergleich!).",
+        "referencePoints": {
+          "phStart": 2.94,
+          "phHap": 4.87,
+          "phAep": 8.78,
+          "phExcess30": 12.3
+        }
+      },
+      {
+        "id": "pyridiniumchlorid",
+        "name": "Pyridiniumchlorid",
+        "iupac": "Pyridinium-Ion (C₅H₅NH⁺)",
+        "formula": "C₅H₅NH⁺ Cl⁻",
+        "conjugateBase": "C₅H₅N (Pyridin)",
+        "pKa": 5.23,
+        "type": "cation_acid",
+        "note": "Kationsäure (Salz einer schwachen Base): Cl⁻ ist Zuschauerion, das Pyridinium-Ion wirkt als einprotonige Säure!",
+        "referencePoints": {
+          "phStart": 3.12,
+          "phHap": 5.23,
+          "phAep": 8.96,
+          "phExcess30": 12.3
+        }
+      }
+    ]
+  },
+  "equilibrium": {
+    "defaultScenarioId": "exotherm_standard",
+    "scenarios": [
+      {
+        "id": "exotherm_standard",
+        "name": "Exotherme Reaktion (A ⇌ B)",
+        "equation": "A ⇌ B   (ΔH < 0)",
+        "k1": 2.5,
+        "temp1Label": "T₁ = 25 °C (K = 2,50)",
+        "k2": 0.75,
+        "temp2Label": "T₂ = 80 °C (K = 0,75 · Le Chatelier)",
+        "note": "Startet stark produktlastig (ca. 71 % B). Temperaturerhöhung verschiebt die gesamte MWG-Gerade zurück zu den Edukten!"
+      },
+      {
+        "id": "endotherm_alt",
+        "name": "Endotherme Reaktion (A ⇌ B)",
+        "equation": "A ⇌ B   (ΔH > 0)",
+        "k1": 0.45,
+        "temp1Label": "T₁ = 25 °C (K = 0,45)",
+        "k2": 2.1,
+        "temp2Label": "T₂ = 80 °C (K = 2,10 · Le Chatelier)",
+        "note": "Bei Raumtemperatur eduktlastig (ca. 31 % B). Erwärmen kippt die gesamte Punktwolke über die 1:1-Diagonale hinaus!"
+      }
+    ]
+  }
+}

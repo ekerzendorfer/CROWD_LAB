@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#4f46e5" />
+  <rect x="36" y="36" width="440" height="440" rx="84" fill="#ffffff" fill-opacity="0.08" />
+  <!-- Stylized S-curve & scattered crowd points -->
+  <path
+    d="M 104 372 C 176 364, 224 352, 246 256 C 268 160, 316 144, 408 136"
+    fill="none"
+    stroke="#ffffff"
+    stroke-width="22"
+    stroke-linecap="round"
+  />
+  <circle cx="132" cy="364" r="16" fill="#34d399" />
+  <circle cx="192" cy="348" r="14" fill="#fbbf24" />
+  <circle cx="256" cy="256" r="18" fill="#ffffff" />
+  <circle cx="316" cy="162" r="14" fill="#34d399" />
+  <circle cx="378" cy="142" r="16" fill="#fbbf24" />
+</svg>
