@@ -12,7 +12,9 @@ import {
   sampleWeightedVolume,
 } from './chemistry';
 import {
+  averageTailStates,
   computeMwgSlope,
+  sampleDemoEquilibriumPoint,
   sampleStartMixture,
   simulateEquilibriumRun,
 } from './equilibrium';
@@ -135,7 +137,7 @@ test('equilibrium stochastic simulation converges to K1 and K2 and MWG slope mat
     assert.ok(mix.total >= 30 && mix.total <= 100);
     assert.equal(mix.a0 + mix.b0, mix.total);
 
-    const run1 = simulateEquilibriumRun(mix.a0, mix.b0, k1, 12, rng);
+    const run1 = simulateEquilibriumRun(mix.a0, mix.b0, k1, 16, rng);
     assert.equal(run1.aEq + run1.bEq, mix.total);
     phase1Points.push({
       id: `e1-${i}`,
@@ -148,7 +150,7 @@ test('equilibrium stochastic simulation converges to K1 and K2 and MWG slope mat
       ts: 1700000000000 + i,
     });
 
-    const run2 = simulateEquilibriumRun(run1.aEq, run1.bEq, k2, 12, rng);
+    const run2 = simulateEquilibriumRun(run1.aEq, run1.bEq, k2, 16, rng);
     assert.equal(run2.aEq + run2.bEq, mix.total);
     phase2Points.push({
       id: `e2-${i}`,
@@ -164,8 +166,37 @@ test('equilibrium stochastic simulation converges to K1 and K2 and MWG slope mat
 
   const k1Crowd = computeMwgSlope(phase1Points);
   const k2Crowd = computeMwgSlope(phase2Points);
-  assert.ok(k1Crowd !== null && Math.abs(k1Crowd - k1) < 0.25, `k1Crowd=${k1Crowd}`);
-  assert.ok(k2Crowd !== null && Math.abs(k2Crowd - k2) < 0.15, `k2Crowd=${k2Crowd}`);
+  assert.ok(k1Crowd !== null && Math.abs(k1Crowd - k1) < 0.2, `k1Crowd=${k1Crowd}`);
+  assert.ok(k2Crowd !== null && Math.abs(k2Crowd - k2) < 0.12, `k2Crowd=${k2Crowd}`);
+});
+
+test('averageTailStates and sampleDemoEquilibriumPoint preserve exact N and target sigma ~1.5-2', () => {
+  const avg = averageTailStates(
+    [
+      { a: 21, b: 59 },
+      { a: 23, b: 57 },
+      { a: 22, b: 58 },
+      { a: 24, b: 56 },
+    ],
+    80
+  );
+  assert.equal(avg.aEq, 23);
+  assert.equal(avg.bEq, 57);
+  assert.equal(avg.aEq + avg.bEq, 80);
+
+  const rng = createRng(999);
+  const k = 2.5;
+  const residuals: number[] = [];
+  for (let i = 0; i < 400; i++) {
+    const mix = sampleStartMixture(rng);
+    const pt = sampleDemoEquilibriumPoint(mix.a0, mix.b0, k, 1.75, rng);
+    assert.equal(pt.aEq + pt.bEq, mix.total);
+    const aTheo = mix.total / (1 + k);
+    residuals.push(pt.aEq - aTheo);
+  }
+  const variance = residuals.reduce((s, r) => s + r * r, 0) / residuals.length;
+  const std = Math.sqrt(variance);
+  assert.ok(std >= 1.4 && std <= 2.1, `expected std in [1.4, 2.1], got ${std.toFixed(2)}`);
 });
 
 test('room code normalization/validation and raw point parsing match Firebase rules', () => {

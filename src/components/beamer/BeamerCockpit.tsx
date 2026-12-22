@@ -39,8 +39,8 @@ import {
 import {
   buildEquilibriumCsv,
   computeMwgSlope,
+  sampleDemoEquilibriumPoint,
   sampleStartMixture,
-  simulateEquilibriumRun,
 } from '../../utils/equilibrium';
 import {
   deleteSessionPoints,
@@ -270,7 +270,7 @@ export const BeamerCockpit: React.FC<BeamerCockpitProps> = ({
       for (let i = 0; i < 25; i++) {
         if (activePhase === 1) {
           const mix = sampleStartMixture();
-          const res = simulateEquilibriumRun(mix.a0, mix.b0, k, 12);
+          const res = sampleDemoEquilibriumPoint(mix.a0, mix.b0, k, 1.75);
           generated.push({
             id: `demo-e1-${batchId}-${i}`,
             mode: 'equilibrium',
@@ -283,21 +283,20 @@ export const BeamerCockpit: React.FC<BeamerCockpitProps> = ({
             isDemo: true,
           });
         } else {
-          // For Phase 2, start from existing Phase 1 points if present, otherwise simulate from a Phase-1 equilibrium
+          // For Phase 2, start from existing Phase 1 points if present, otherwise sample a Phase-1 equilibrium
           const seedPt = eqPhase1Points[i];
-          const startA = seedPt
-            ? seedPt.aEq
-            : (() => {
-                const m = sampleStartMixture();
-                return simulateEquilibriumRun(m.a0, m.b0, selectedScenario.k1, 12).aEq;
-              })();
-          const startB = seedPt
-            ? seedPt.bEq
-            : (() => {
-                const total = Math.max(startA + 10, 30 + Math.floor(Math.random() * 60));
-                return Math.max(1, total - startA);
-              })();
-          const res2 = simulateEquilibriumRun(startA, startB, k, 12);
+          let startA: number;
+          let startB: number;
+          if (seedPt) {
+            startA = seedPt.aEq;
+            startB = seedPt.bEq;
+          } else {
+            const m = sampleStartMixture();
+            const p1 = sampleDemoEquilibriumPoint(m.a0, m.b0, selectedScenario.k1, 1.75);
+            startA = p1.aEq;
+            startB = p1.bEq;
+          }
+          const res2 = sampleDemoEquilibriumPoint(startA, startB, k, 1.75);
           generated.push({
             id: `demo-e2-${batchId}-${i}`,
             mode: 'equilibrium',

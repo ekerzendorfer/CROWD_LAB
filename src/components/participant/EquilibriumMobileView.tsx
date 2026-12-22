@@ -1,7 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeftRight, CheckCircle2, Flame, Play, RotateCcw, Send } from 'lucide-react';
 import type { EquilibriumScenario } from '../../types';
-import { sampleStartMixture, stepEquilibrium } from '../../utils/equilibrium';
+import {
+  averageTailStates,
+  sampleStartMixture,
+  stepEquilibrium,
+} from '../../utils/equilibrium';
 import { ChemFormula } from '../ChemFormula';
 
 interface Particle {
@@ -24,7 +28,9 @@ interface EquilibriumMobileViewProps {
   }) => Promise<void>;
 }
 
-const TOTAL_STEPS = 12;
+const TOTAL_STEPS = 16;
+const STEP_INTERVAL_MS = 250; // 16 * 250ms = 4.0s total duration
+const TAIL_AVERAGE_STEPS = 4;
 
 const BOX_W = 320;
 const BOX_H = 320;
@@ -60,10 +66,12 @@ export const EquilibriumMobileView: React.FC<EquilibriumMobileViewProps> = ({
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [phase2Notice, setPhase2Notice] = useState(false);
+  const [averagedEq, setAveragedEq] = useState<{ aEq: number; bEq: number } | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const particlesRef = useRef<Particle[]>(createParticles(mixture.a0, mixture.b0));
   const countsRef = useRef({ a: mixture.a0, b: mixture.b0 });
+  const tailSamplesRef = useRef<Array<{ a: number; b: number }>>([]);
   const prevPhaseRef = useRef<1 | 2>(phase);
   const stepTimerRef = useRef<number | null>(null);
   const dynamicTimerRef = useRef<number | null>(null);
@@ -104,9 +112,15 @@ export const EquilibriumMobileView: React.FC<EquilibriumMobileViewProps> = ({
       if (dynamicTimerRef.current !== null) window.clearInterval(dynamicTimerRef.current);
       setIsRunning(false);
       // Use current particle counts seamlessly as new Phase-2 starting mixture
-      const curA = countsRef.current.a;
-      const curB = countsRef.current.b;
+      const curA = averagedEq ? averagedEq.aEq : countsRef.current.a;
+      const curB = averagedEq ? averagedEq.bEq : countsRef.current.b;
+      countsRef.current = { a: curA, b: curB };
+      setACount(curA);
+      setBCount(curB);
+      syncParticleTypes(curA, curB);
       setMixture({ a0: curA, b0: curB, total: curA + curB });
+      setAveragedEq(null);
+      tailSamplesRef.current = [];
       setStep(0);
       setSentPhase(null);
       setPhase2Notice(true);
@@ -126,6 +140,8 @@ export const EquilibriumMobileView: React.FC<EquilibriumMobileViewProps> = ({
     setBCount(nextMix.b0);
     countsRef.current = { a: nextMix.a0, b: nextMix.b0 };
     particlesRef.current = createParticles(nextMix.a0, nextMix.b0);
+    setAveragedEq(null);
+    tailSamplesRef.current = [];
     setStep(0);
     setIsRunning(false);
     setFlux({ forward: 0, reverse: 0 });
@@ -230,9 +246,12 @@ export const EquilibriumMobileView: React.FC<EquilibriumMobileViewProps> = ({
     setIsRunning(true);
     setSentPhase(null);
     setSendError(null);
+    setAveragedEq(null);
+    tailSamplesRef.current = [];
     setStep(0);
 
     let currentStep = 0;
+    const collectFrom = TOTAL_STEPS - TAIL_AVERAGE_STEPS + 1;
     stepTimerRef.current = window.setInterval(() => {
       currentStep += 1;
       const res = stepEquilibrium(countsRef.current.a, countsRef.current.b, activeK);
@@ -241,15 +260,23 @@ export const EquilibriumMobileView: React.FC<EquilibriumMobileViewProps> = ({
       setBCount(res.nextB);
       setFlux({ forward: res.forwardCount, reverse: res.reverseCount });
       syncParticleTypes(res.nextA, res.nextB);
+      if (currentStep >= collectFrom) {
+        tailSamplesRef.current.push({ a: res.nextA, b: res.nextB });
+      }
       setStep(currentStep);
 
       if (currentStep >= TOTAL_STEPS) {
         if (stepTimerRef.current !== null) window.clearInterval(stepTimerRef.current);
         stepTimerRef.current = null;
+        const avg = averageTailStates(tailSamplesRef.current, mixture.total);
+        setAveragedEq(avg);
         setIsRunning(false);
       }
-    }, 320);
+    }, STEP_INTERVAL_MS);
   };
+
+  const eqA = averagedEq ? averagedEq.aEq : aCount;
+  const eqB = averagedEq ? averagedEq.bEq : bCount;
 
   const handleSend = async () => {
     setSending(true);
@@ -259,8 +286,8 @@ export const EquilibriumMobileView: React.FC<EquilibriumMobileViewProps> = ({
         phase,
         a0: mixture.a0,
         b0: mixture.b0,
-        aEq: countsRef.current.a,
-        bEq: countsRef.current.b,
+        aEq: eqA,
+        bEq: eqB,
       });
       setSentPhase(phase);
     } catch {
@@ -279,6 +306,8 @@ export const EquilibriumMobileView: React.FC<EquilibriumMobileViewProps> = ({
     setBCount(nextMix.b0);
     countsRef.current = { a: nextMix.a0, b: nextMix.b0 };
     particlesRef.current = createParticles(nextMix.a0, nextMix.b0);
+    setAveragedEq(null);
+    tailSamplesRef.current = [];
     setStep(0);
     setIsRunning(false);
     setFlux({ forward: 0, reverse: 0 });
@@ -428,7 +457,7 @@ export const EquilibriumMobileView: React.FC<EquilibriumMobileViewProps> = ({
             <Send className="w-4 h-4" aria-hidden="true" />
             {sending
               ? 'Wird gesendet …'
-              : `Gleichgewicht (${aCount} / ${bCount}) senden`}
+              : `Gleichgewicht (${eqA} / ${eqB}) senden`}
           </button>
         )}
 
@@ -437,7 +466,7 @@ export const EquilibriumMobileView: React.FC<EquilibriumMobileViewProps> = ({
             <div className="flex items-center justify-center gap-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 py-2.5 px-3 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>
-                Phase-{phase}-Gleichgewicht (A={aCount}, B={bCount}) am Beamer!
+                Phase-{phase}-Gleichgewicht (A={eqA}, B={eqB}) am Beamer!
               </span>
             </div>
             <button

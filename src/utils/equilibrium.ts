@@ -81,29 +81,80 @@ export function stepEquilibrium(
 }
 
 /**
- * Runs `steps` (default 12) discrete stochastic steps from (a0, b0) at equilibrium constant K.
+ * Computes the rounded equilibrium pair (aEq, bEq) from the mean of the final steps
+ * (typically the last 4 of 16 steps), preserving aEq + bEq = total exactly.
+ */
+export function averageTailStates(
+  samples: Array<{ a: number; b: number }>,
+  total: number
+): { aEq: number; bEq: number } {
+  if (samples.length === 0) {
+    return { aEq: Math.round(total / 2), bEq: total - Math.round(total / 2) };
+  }
+  const meanA = samples.reduce((sum, s) => sum + s.a, 0) / samples.length;
+  const aEq = Math.max(0, Math.min(total, Math.round(meanA)));
+  const bEq = total - aEq;
+  return { aEq, bEq };
+}
+
+/**
+ * Runs `steps` (default 16) discrete stochastic steps from (a0, b0) at equilibrium constant K,
+ * returning the rounded average of the final `tailWindow` (default 4) steps as (aEq, bEq)
+ * while strictly preserving aEq + bEq = a0 + b0.
  */
 export function simulateEquilibriumRun(
   a0: number,
   b0: number,
   k: number,
-  steps = 12,
-  rng: () => number = Math.random
+  steps = 16,
+  rng: () => number = Math.random,
+  tailWindow = 4
 ): { aEq: number; bEq: number; lastForward: number; lastReverse: number } {
+  const total = a0 + b0;
   let a = a0;
   let b = b0;
   let lastForward = 0;
   let lastReverse = 0;
+  const tail: Array<{ a: number; b: number }> = [];
+  const collectFrom = Math.max(1, steps - tailWindow + 1);
 
-  for (let s = 0; s < steps; s++) {
+  for (let s = 1; s <= steps; s++) {
     const res = stepEquilibrium(a, b, k, rng);
     a = res.nextA;
     b = res.nextB;
     lastForward = res.forwardCount;
     lastReverse = res.reverseCount;
+    if (s >= collectFrom) {
+      tail.push({ a, b });
+    }
   }
 
-  return { aEq: a, bEq: b, lastForward, lastReverse };
+  const { aEq, bEq } = averageTailStates(tail, total);
+  return { aEq, bEq, lastForward, lastReverse };
+}
+
+/**
+ * Generates an authentic, tightly scattered equilibrium point for the Beamer Demo Swarm:
+ * centered on the exact MWG expectation A_eq = N / (1 + K) with Gaussian noise
+ * sigma ≈ 1.75 particles (1.5–2 particles), strictly conserving aEq + bEq = a0 + b0.
+ */
+export function sampleDemoEquilibriumPoint(
+  a0: number,
+  b0: number,
+  k: number,
+  sigma = 1.75,
+  rng: () => number = Math.random
+): { aEq: number; bEq: number } {
+  const total = a0 + b0;
+  const safeK = Math.max(0.01, k);
+  const aTheo = total / (1 + safeK);
+  const u1 = Math.max(1e-12, rng());
+  const u2 = rng();
+  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  const noisyA = aTheo + z * sigma;
+  const aEq = Math.max(1, Math.min(total - 1, Math.round(noisyA)));
+  const bEq = total - aEq;
+  return { aEq, bEq };
 }
 
 /**
